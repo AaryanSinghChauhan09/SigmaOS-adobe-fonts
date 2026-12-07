@@ -123,7 +123,7 @@ pub struct FontCollection {
 }
 
 /// Font manager
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct FontManager {
     /// Font collections
     collections: HashMap<String, FontCollection>,
@@ -135,18 +135,6 @@ pub struct FontManager {
     total_fonts: u64,
     /// Total collections
     total_collections: u64,
-}
-
-impl Default for FontManager {
-    fn default() -> Self {
-        Self {
-            collections: HashMap::new(),
-            font_files: HashMap::new(),
-            families: HashMap::new(),
-            total_fonts: 0,
-            total_collections: 0,
-        }
-    }
 }
 
 impl FontManager {
@@ -237,7 +225,7 @@ impl FontManager {
             let family = font_file.metadata.family_name.clone();
             self.families
                 .entry(family)
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(font_file.path.clone());
         }
 
@@ -285,10 +273,7 @@ impl FontManager {
             self.total_fonts += 1;
 
             // Update family index
-            self.families
-                .entry(family)
-                .or_insert_with(Vec::new)
-                .push(path);
+            self.families.entry(family).or_default().push(path);
 
             return true;
         }
@@ -437,7 +422,7 @@ impl FontManager {
             let family = font_file.metadata.family_name.clone();
             self.families
                 .entry(family)
-                .or_insert_with(Vec::new)
+                .or_default()
                 .push(font_file.path.clone());
         }
     }
@@ -488,7 +473,7 @@ mod tests {
 
     #[test]
     fn test_font_format() {
-        let formats = vec![
+        let formats = [
             FontFormat::TrueType,
             FontFormat::OpenType,
             FontFormat::PostScript,
@@ -501,7 +486,7 @@ mod tests {
 
     #[test]
     fn test_font_style() {
-        let styles = vec![
+        let styles = [
             FontStyle::Regular,
             FontStyle::Bold,
             FontStyle::Italic,
