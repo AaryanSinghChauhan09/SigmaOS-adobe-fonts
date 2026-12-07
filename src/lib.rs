@@ -3,10 +3,14 @@
 //! Provides font management for Adobe fonts, including font cataloging,
 //! metadata extraction, and font rendering support.
 
+mod sfnt;
+
+pub use sfnt::{detect_kind, font_file_from_path, looks_like_font, SfntKind};
+
 use std::collections::HashMap;
 
 /// Font format
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum FontFormat {
     /// TrueType font
     TrueType,
@@ -23,7 +27,7 @@ pub enum FontFormat {
 }
 
 /// Font style
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum FontStyle {
     /// Regular
     Regular,
@@ -42,7 +46,7 @@ pub enum FontStyle {
 }
 
 /// Font metadata
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FontMetadata {
     /// Font family name
     pub family_name: String,
@@ -93,7 +97,7 @@ pub struct FontMetadata {
 }
 
 /// Font file information
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FontFile {
     /// File path
     pub path: String,
@@ -110,7 +114,7 @@ pub struct FontFile {
 }
 
 /// Font collection
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FontCollection {
     /// Collection name
     pub name: String,
@@ -123,7 +127,7 @@ pub struct FontCollection {
 }
 
 /// Font manager
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct FontManager {
     /// Font collections
     collections: HashMap<String, FontCollection>,
@@ -426,6 +430,93 @@ impl FontManager {
                 .push(font_file.path.clone());
         }
     }
+
+    /// Scan a directory tree for font files and register them under
+    /// `collection_name` (created when absent). Returns (added, skipped).
+    pub fn scan_dir(&mut self, dir: &std::path::Path, collection_name: &str) -> (usize, usize) {
+        if !self.collections.contains_key(collection_name) {
+            self.add_collection(FontCollection {
+                name: collection_name.to_string(),
+                fonts: vec![],
+                description: format!("Scanned from {}", dir.display()),
+                version: "1.0".into(),
+            });
+        }
+
+        let mut files = Vec::new();
+        let mut stack = vec![dir.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            let Ok(rd) = std::fs::read_dir(&d) else {
+                continue;
+            };
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                } else if looks_like_font(&p) {
+                    files.push(p);
+                }
+            }
+        }
+
+        let (mut added, mut skipped) = (0usize, 0usize);
+        for p in files {
+            if self
+                .font_files
+                .contains_key(&p.to_string_lossy().into_owned())
+            {
+                skipped += 1;
+                continue;
+            }
+            match font_file_from_path(&p) {
+                Some(ff) => {
+                    if self.add_font_file(collection_name, ff) {
+                        added += 1;
+                    } else {
+                        skipped += 1;
+                    }
+                }
+                None => skipped += 1,
+            }
+        }
+        (added, skipped)
+    }
+
+    /// Scan a single font file into `collection_name`.
+    pub fn scan_file(&mut self, path: &std::path::Path, collection_name: &str) -> Option<FontFile> {
+        if !self.collections.contains_key(collection_name) {
+            self.add_collection(FontCollection {
+                name: collection_name.to_string(),
+                fonts: vec![],
+                description: "Scanned fonts".into(),
+                version: "1.0".into(),
+            });
+        }
+        let ff = font_file_from_path(path)?;
+        let cloned = ff.clone();
+        if self.add_font_file(collection_name, ff) {
+            Some(cloned)
+        } else {
+            None
+        }
+    }
+
+    /// Persist font catalog as JSON.
+    pub fn save_to(&self, path: &std::path::Path) -> anyhow::Result<()> {
+        let json = serde_json::to_string_pretty(&self.export_data())?;
+        std::fs::write(path, json)?;
+        Ok(())
+    }
+
+    /// Load font catalog from JSON written by `save_to`.
+    pub fn load_from(&mut self, path: &std::path::Path) -> anyhow::Result<bool> {
+        if !path.exists() {
+            return Ok(false);
+        }
+        let export: FontExport = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+        self.import_data(export);
+        Ok(true)
+    }
 }
 
 /// Convert style to string
@@ -442,7 +533,7 @@ fn style_to_string(style: &FontStyle) -> String {
 }
 
 /// Font statistics
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FontStatistics {
     /// Total fonts
     pub total_fonts: u64,
@@ -459,7 +550,7 @@ pub struct FontStatistics {
 }
 
 /// Font export data
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FontExport {
     /// Collections
     pub collections: Vec<FontCollection>,
