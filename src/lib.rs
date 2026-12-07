@@ -154,7 +154,7 @@ impl FontManager {
     pub fn new() -> Self {
         Self::default()
     }
-    
+
     /// Initialize with default collections
     pub fn initialize(&mut self) {
         // Add default Adobe fonts collection
@@ -164,7 +164,7 @@ impl FontManager {
             description: "Adobe Creative Cloud fonts".into(),
             version: "1.0".into(),
         };
-        
+
         // Add some sample fonts
         let sample_fonts = vec![
             ("Myriad Pro", FontStyle::Regular),
@@ -174,10 +174,14 @@ impl FontManager {
             ("Minion Pro", FontStyle::Bold),
             ("Adobe Clean", FontStyle::Regular),
         ];
-        
+
         for (family, style) in sample_fonts {
             let font_file = FontFile {
-                path: format!("/usr/share/fonts/adobe/{}_{}.otf", family.to_lowercase().replace(' ', "_"), style_to_string(&style).to_lowercase().replace(' ', "_")),
+                path: format!(
+                    "/usr/share/fonts/adobe/{}_{}.otf",
+                    family.to_lowercase().replace(' ', "_"),
+                    style_to_string(&style).to_lowercase().replace(' ', "_")
+                ),
                 size: 1024 * 1024, // 1MB sample
                 format: FontFormat::OpenType,
                 metadata: FontMetadata {
@@ -210,7 +214,11 @@ impl FontManager {
                     width_class: 5,
                     charset: "Unicode".into(),
                     encoding: "Unicode".into(),
-                    postscript_name: format!("{}-{}", family.replace(' ', ""), style_to_string(&style)),
+                    postscript_name: format!(
+                        "{}-{}",
+                        family.replace(' ', ""),
+                        style_to_string(&style)
+                    ),
                 },
                 checksum: 0,
                 modified_at: std::time::SystemTime::now()
@@ -218,20 +226,24 @@ impl FontManager {
                     .unwrap()
                     .as_secs(),
             };
-            
+
             // Add to collection and font_files map
             adobe_fonts.fonts.push(font_file.clone());
-            self.font_files.insert(font_file.path.clone(), font_file.clone());
+            self.font_files
+                .insert(font_file.path.clone(), font_file.clone());
             self.total_fonts += 1;
-            
+
             // Update family index
             let family = font_file.metadata.family_name.clone();
-            self.families.entry(family).or_insert_with(Vec::new).push(font_file.path.clone());
+            self.families
+                .entry(family)
+                .or_insert_with(Vec::new)
+                .push(font_file.path.clone());
         }
-        
+
         self.add_collection(adobe_fonts);
     }
-    
+
     /// Add font collection
     pub fn add_collection(&mut self, collection: FontCollection) -> String {
         let name = collection.name.clone();
@@ -239,50 +251,55 @@ impl FontManager {
         self.total_collections += 1;
         name
     }
-    
+
     /// Remove font collection
     pub fn remove_collection(&mut self, name: &str) -> bool {
         if let Some(collection) = self.collections.remove(name) {
             self.total_collections = self.total_collections.saturating_sub(1);
-            self.total_fonts = self.total_fonts.saturating_sub(collection.fonts.len() as u64);
+            self.total_fonts = self
+                .total_fonts
+                .saturating_sub(collection.fonts.len() as u64);
             return true;
         }
         false
     }
-    
+
     /// Get font collection
     pub fn get_collection(&self, name: &str) -> Option<&FontCollection> {
         self.collections.get(name)
     }
-    
+
     /// Get all collections
     pub fn get_all_collections(&self) -> Vec<&FontCollection> {
         self.collections.values().collect()
     }
-    
+
     /// Add font file
     pub fn add_font_file(&mut self, collection_name: &str, font_file: FontFile) -> bool {
         if let Some(collection) = self.collections.get_mut(collection_name) {
             let path = font_file.path.clone();
             let family = font_file.metadata.family_name.clone();
-            
+
             collection.fonts.push(font_file.clone());
             self.font_files.insert(path.clone(), font_file);
             self.total_fonts += 1;
-            
+
             // Update family index
-            self.families.entry(family).or_insert_with(Vec::new).push(path);
-            
+            self.families
+                .entry(family)
+                .or_insert_with(Vec::new)
+                .push(path);
+
             return true;
         }
         false
     }
-    
+
     /// Remove font file
     pub fn remove_font_file(&mut self, path: &str) -> bool {
         if let Some(font_file) = self.font_files.remove(path) {
             self.total_fonts = self.total_fonts.saturating_sub(1);
-            
+
             // Remove from collection
             for collection in self.collections.values_mut() {
                 if let Some(pos) = collection.fonts.iter().position(|f| f.path == path) {
@@ -290,7 +307,7 @@ impl FontManager {
                     break;
                 }
             }
-            
+
             // Remove from family index
             let family = font_file.metadata.family_name.clone();
             if let Some(family_fonts) = self.families.get_mut(&family) {
@@ -299,60 +316,65 @@ impl FontManager {
                     self.families.remove(&family);
                 }
             }
-            
+
             return true;
         }
         false
     }
-    
+
     /// Get font file
     pub fn get_font_file(&self, path: &str) -> Option<&FontFile> {
         self.font_files.get(path)
     }
-    
+
     /// Get all font files
     pub fn get_all_font_files(&self) -> Vec<&FontFile> {
         self.font_files.values().collect()
     }
-    
+
     /// Get fonts by family
     pub fn get_fonts_by_family(&self, family: &str) -> Vec<&FontFile> {
-        self.families.get(family)
+        self.families
+            .get(family)
             .map(|paths| {
-                paths.iter()
+                paths
+                    .iter()
                     .filter_map(|path| self.font_files.get(path))
                     .collect()
             })
             .unwrap_or_default()
     }
-    
+
     /// Get fonts by style
     pub fn get_fonts_by_style(&self, style: &FontStyle) -> Vec<&FontFile> {
-        self.font_files.values()
+        self.font_files
+            .values()
             .filter(|f| f.metadata.style == *style)
             .collect()
     }
-    
+
     /// Get fonts by format
     pub fn get_fonts_by_format(&self, format: &FontFormat) -> Vec<&FontFile> {
-        self.font_files.values()
+        self.font_files
+            .values()
             .filter(|f| f.format == *format)
             .collect()
     }
-    
+
     /// Search fonts
     pub fn search_fonts(&self, query: &str) -> Vec<&FontFile> {
         let query_lower = query.to_lowercase();
-        self.font_files.values()
+        self.font_files
+            .values()
             .filter(|f| {
-                f.metadata.family_name.to_lowercase().contains(&query_lower) ||
-                f.metadata.full_name.to_lowercase().contains(&query_lower) ||
-                f.metadata.vendor.to_lowercase().contains(&query_lower) ||
-                f.metadata.designer.to_lowercase().contains(&query_lower)
+                f.metadata.family_name.to_lowercase().contains(&query_lower)
+                    || f.metadata.full_name.to_lowercase().contains(&query_lower)
+                    || f.metadata.vendor.to_lowercase().contains(&query_lower)
+                    || f.metadata.designer.to_lowercase().contains(&query_lower)
             })
             .collect()
     }
-    
+
     /// Get font statistics
     pub fn get_statistics(&self) -> FontStatistics {
         FontStatistics {
@@ -364,7 +386,7 @@ impl FontManager {
             styles: self.get_style_breakdown(),
         }
     }
-    
+
     /// Get format breakdown
     fn get_format_breakdown(&self) -> HashMap<FontFormat, u64> {
         let mut breakdown = HashMap::new();
@@ -373,16 +395,18 @@ impl FontManager {
         }
         breakdown
     }
-    
+
     /// Get style breakdown
     fn get_style_breakdown(&self) -> HashMap<FontStyle, u64> {
         let mut breakdown = HashMap::new();
         for font_file in self.font_files.values() {
-            *breakdown.entry(font_file.metadata.style.clone()).or_insert(0) += 1;
+            *breakdown
+                .entry(font_file.metadata.style.clone())
+                .or_insert(0) += 1;
         }
         breakdown
     }
-    
+
     /// Export font data
     pub fn export_data(&self) -> FontExport {
         FontExport {
@@ -390,7 +414,7 @@ impl FontManager {
             font_files: self.font_files.values().cloned().collect(),
         }
     }
-    
+
     /// Import font data
     pub fn import_data(&mut self, export: FontExport) {
         self.collections.clear();
@@ -398,19 +422,23 @@ impl FontManager {
         self.families.clear();
         self.total_fonts = 0;
         self.total_collections = 0;
-        
+
         for collection in export.collections {
             self.collections.insert(collection.name.clone(), collection);
             self.total_collections += 1;
         }
-        
+
         for font_file in export.font_files {
-            self.font_files.insert(font_file.path.clone(), font_file.clone());
+            self.font_files
+                .insert(font_file.path.clone(), font_file.clone());
             self.total_fonts += 1;
-            
+
             // Update family index
             let family = font_file.metadata.family_name.clone();
-            self.families.entry(family).or_insert_with(Vec::new).push(font_file.path.clone());
+            self.families
+                .entry(family)
+                .or_insert_with(Vec::new)
+                .push(font_file.path.clone());
         }
     }
 }
@@ -457,7 +485,7 @@ pub struct FontExport {
 #[cfg(test)]
 mod tests {
     use super::*;
-    
+
     #[test]
     fn test_font_format() {
         let formats = vec![
@@ -470,7 +498,7 @@ mod tests {
         ];
         assert_eq!(formats.len(), 6);
     }
-    
+
     #[test]
     fn test_font_style() {
         let styles = vec![
@@ -484,7 +512,7 @@ mod tests {
         ];
         assert_eq!(styles.len(), 7);
     }
-    
+
     #[test]
     fn test_font_metadata_creation() {
         let metadata = FontMetadata {
@@ -512,11 +540,11 @@ mod tests {
             encoding: "Unicode".into(),
             postscript_name: "TestFont-Regular".into(),
         };
-        
+
         assert_eq!(metadata.family_name, "Test Font");
         assert_eq!(metadata.format, FontFormat::OpenType);
     }
-    
+
     #[test]
     fn test_font_file_creation() {
         let font_file = FontFile {
@@ -551,49 +579,49 @@ mod tests {
             checksum: 12345,
             modified_at: 1234567890,
         };
-        
+
         assert_eq!(font_file.path, "/usr/share/fonts/test.otf");
         assert_eq!(font_file.size, 1024 * 1024);
     }
-    
+
     #[test]
     fn test_font_manager_creation() {
         let manager = FontManager::new();
         assert_eq!(manager.get_statistics().total_fonts, 0);
         assert_eq!(manager.get_statistics().total_collections, 0);
     }
-    
+
     #[test]
     fn test_initialize() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         assert!(manager.get_collection("Adobe Fonts").is_some());
         assert!(manager.get_statistics().total_fonts > 0);
     }
-    
+
     #[test]
     fn test_add_collection() {
         let mut manager = FontManager::new();
-        
+
         let collection = FontCollection {
             name: "Test Collection".into(),
             fonts: vec![],
             description: "Test collection".into(),
             version: "1.0".into(),
         };
-        
+
         manager.add_collection(collection);
-        
+
         assert!(manager.get_collection("Test Collection").is_some());
         assert_eq!(manager.get_statistics().total_collections, 1);
     }
-    
+
     #[test]
     fn test_add_font_file() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         let font_file = FontFile {
             path: "/usr/share/fonts/test.otf".into(),
             size: 1024,
@@ -626,60 +654,63 @@ mod tests {
             checksum: 0,
             modified_at: 0,
         };
-        
+
         assert!(manager.add_font_file("Adobe Fonts", font_file));
         assert!(manager.get_font_file("/usr/share/fonts/test.otf").is_some());
     }
-    
+
     #[test]
     fn test_get_fonts_by_family() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         let fonts = manager.get_fonts_by_family("Myriad Pro");
         assert!(!fonts.is_empty());
     }
-    
+
     #[test]
     fn test_get_fonts_by_style() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         let fonts = manager.get_fonts_by_style(&FontStyle::Regular);
         assert!(!fonts.is_empty());
     }
-    
+
     #[test]
     fn test_search_fonts() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         let results = manager.search_fonts("Myriad");
         assert!(!results.is_empty());
     }
-    
+
     #[test]
     fn test_font_statistics() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         let stats = manager.get_statistics();
         assert!(stats.total_fonts > 0);
         assert!(stats.total_collections > 0);
         assert!(stats.total_families > 0);
         assert!(stats.total_size > 0);
     }
-    
+
     #[test]
     fn test_export_import() {
         let mut manager = FontManager::new();
         manager.initialize();
-        
+
         let export = manager.export_data();
-        
+
         let mut manager2 = FontManager::new();
         manager2.import_data(export);
-        
-        assert_eq!(manager2.get_statistics().total_fonts, manager.get_statistics().total_fonts);
+
+        assert_eq!(
+            manager2.get_statistics().total_fonts,
+            manager.get_statistics().total_fonts
+        );
     }
 }
