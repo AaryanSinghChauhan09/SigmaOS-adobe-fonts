@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-adobe-fonts — comprehensive Adobe fonts component.
 //!
 //! Provides font management for Adobe fonts, including font cataloging,

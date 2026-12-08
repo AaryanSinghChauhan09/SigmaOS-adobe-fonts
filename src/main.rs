@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! sigmaos-adobe-fonts — font catalog CLI with real sfnt scanning.
 //!
 //! Usage:
