@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-adobe-fonts
-- **Description:** This crate is currently an empty no_std library scaffold. The source contains no font files, font installation logic, or Adobe Fonts integration; the test module only checks basic arithmetic.
+- **Description:** Provides font management for Adobe fonts, including font cataloging, metadata extraction, and font rendering support.
 - **Implementation:** Rust crate — 3 source file(s), ~1391 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 3
-- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
+- **Last commit:** docs: update COMPONENT.toml description to match implementation (2026-12-09)
 - **Working tree:** clean
 
 ## Connection status
