@@ -1,6 +1,6 @@
 ---
 name: sigmaos-adobe-fonts-maintenance
-description: Maintain SigmaOS-adobe-fonts (system): Provides font management for Adobe fonts, including font cataloging, metadata extraction, and font rendering support.
+description: "Maintain SigmaOS-adobe-fonts (system): Provides font management for Adobe fonts, including font cataloging, metadata extraction, and font rendering support."
 ---
 
 # SigmaOS-adobe-fonts Maintenance & Parity Skill
