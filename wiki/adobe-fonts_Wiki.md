@@ -4,7 +4,7 @@ Provides font management for Adobe fonts, including font cataloging, metadata ex
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-adobe-fonts`
 - **Depends on:** SigmaOS-system
 - **Maturity:** Implemented
 - **Language:** rust
