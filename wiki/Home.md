@@ -4,7 +4,7 @@ This crate is currently an empty no_std library scaffold. The source contains no
 
 ## Overview
 
-`SigmaOS-adobe-fonts` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-adobe-fonts` — Provides font management for Adobe fonts, including font cataloging, metadata extraction, and font rendering support. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
