@@ -7,7 +7,7 @@ description = "Provides font management for Adobe fonts, including font catalogi
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-adobe-fonts"]
 depends_on = ["SigmaOS-system"]
 
 [maturity]
