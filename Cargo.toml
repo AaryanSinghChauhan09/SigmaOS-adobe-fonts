@@ -3,6 +3,7 @@ name = "sigmaos-adobe-fonts"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
+repository = "https://github.com/AaryanSinghChauhan09/SigmaOS-adobe-fonts"
 description = "Provides font management for Adobe fonts, including font cataloging, metadata extraction, and font rendering support."
 
 [lib]
