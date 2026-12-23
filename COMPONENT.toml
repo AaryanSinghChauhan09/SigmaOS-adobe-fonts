@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "Provides font management for Adobe fonts, including font cataloging, metadata extraction, and font rendering support."
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
